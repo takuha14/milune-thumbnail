@@ -79,3 +79,24 @@ for (const center of [20,60]) {
     assert.ok(crop.y <= 10 && crop.y+crop.size >= 32);
   });
 }
+
+test('a focus point scales across resolutions and clamps to the edge', () => {
+  for (const scale of [1, 2]) {
+    assert.deepEqual(suggest({width:320*scale,height:180*scale}, {x:.95,y:.5,size:.5}),
+      {x:230*scale,y:45*scale,size:90*scale,mode:'focus'});
+  }
+  assert.throws(()=>suggest({width:320,height:180},{x:0,y:0,size:0}),RangeError);
+  assert.throws(()=>suggest({width:320,height:180},{x:NaN,y:0}),RangeError);
+});
+
+test('gold lettering does not outweigh textured peach detail', () => {
+  const img = grid();
+  for (let y=7; y<38; y++) {
+    for (let x=4; x<76; x++) {
+      const pixel = x<40 ? [224,x%2 ? 135 : 159,78,255] : [224,x%2 ? 135 : 159,140,255];
+      img.data.set(pixel,(80*y+x)*4);
+    }
+  }
+  const crop = analyze(img);
+  assert.ok(crop.x + crop.size/2 > 45);
+});

@@ -31,9 +31,11 @@
         const warm = r > 100 && r-g > 7 && r-g < 125 && r-b > 4 && Math.abs(g-b) < 85 && g > 68;
         const light = r > 165 && g > 125 && r-g >= 3 && r-g < 70 && r-b >= -6 && r-b < 90;
         const pale = r > 185 && Math.abs(r-g) < 16 && Math.abs(r-b) < 25 && b-g > 2;
+        // Saturated gold captions can otherwise look like warm portrait detail.
+        const gold = r > 170 && r-b > 100 && g-b > 55;
         const deepRed = r > 90 && g < 85 && r-g > 50 && b < 100;
         weights[i] = (light ? 1.1 : warm ? 1 : pale ? .28 : 0) + (edge > 14 && edge < 80 ? .15 : 0)
-          - (edge > 110 ? .7 : 0) - (deepRed ? 1.5 : 0);
+          - (edge > 110 ? .7 : 0) - (gold ? .45 : 0) - (deepRed ? 1.5 : 0);
         // Short dark features surrounded by lighter pixels above and below.
         if (y >= 3 && y+3 < h && data[k-12*w+3] >= 128 && data[k+12*w+3] >= 128 &&
             data[k-12*w+1] > g+35 && data[k+12*w+1] > g+35) marks[i] = 1;
@@ -68,10 +70,18 @@
     return result;
   }
 
-  function suggest(image) {
+  function suggest(image, focus) {
     const width = image.naturalWidth ?? image.width;
     const height = image.naturalHeight ?? image.height;
     if (!width || !height) throw new RangeError('Load the image before calling suggest()');
+    // Optional art direction in normalized coordinates survives image resizing.
+    if (focus != null) {
+      const {x, y, size = 1} = focus;
+      if (![x, y, size].every(v => Number.isFinite(v) && v >= 0 && v <= 1) || size === 0) {
+        throw new RangeError('Expected normalized focus coordinates and positive size');
+      }
+      return { ...square(width, height, x*width, y*height, size*Math.min(width,height)), mode: 'focus' };
+    }
     const scale = Math.min(45/Math.min(width,height), 128/Math.max(width,height), 1);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width*scale));

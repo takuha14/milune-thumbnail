@@ -34,6 +34,7 @@ Serve this example from the same origin as the image. For remote images, set `im
 ## API
 
 - `suggest(image)` samples a loaded image or canvas at up to 128 pixels per side. It favors warm, textured regions and penalizes sharp contrast. A weak signal falls back to the largest centered square. Returns `{x, y, size, mode}` in original pixels with mode `detail` or `center`.
+- `suggest(image, {x: 0.75, y: 0.4, size: 0.6})` uses a known focal point and returns mode `focus` without sampling pixels. Coordinates range from 0 to 1 across the image. Size is a fraction of the shorter side, defaulting to 1. The crop stays inside the image.
 - `square(width, height, cx, cy, size)` clamps a manual selection to the image bounds and returns `{x, y, size}`.
 - `draw(canvas, image, crop, round = true)` renders into a square canvas. Pass `false` for a square output.
 - `analyze({width, height, data}, originalWidth, originalHeight)` accepts an RGBA sample grid with each side between 1 and 128 pixels. The original dimensions default to the grid dimensions. This function and `square` also work in Node.js via `require('./thumbnail.js')`.

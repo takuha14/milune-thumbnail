@@ -56,3 +56,26 @@ test('rejects oversized grids, incomplete data and unloaded images', () => {
   assert.throws(()=>analyze({...grid(), data:[]}),RangeError);
   assert.throws(()=>suggest({naturalWidth:0,naturalHeight:0}),RangeError);
 });
+
+for (const center of [20,60]) {
+  test('keeps paired features in frame beside a dark red graphic at x=' + (80-center), () => {
+    const img = grid();
+    for (let y=0; y<45; y++) {
+      for (let x=0; x<80; x++) {
+        const dx = Math.abs(x-center);
+        let pixel = [27,30,59,255];
+        if (dx < 15 && y >= 4 && y < 36) {
+          pixel = [237, x%2 ? 170 : 200, 186, 255];
+          if (dx >= 4 && dx <= 9 && y >= 18 && y <= 20) pixel = [39,23,47,255];
+        } else if (Math.abs(x-(80-center))<16) {
+          pixel = [153,x%2 ? 46 : 76,55,255];
+        }
+        img.data.set(pixel, (y*80+x)*4);
+      }
+    }
+    const crop = analyze(img);
+    assert.equal(crop.mode,'detail');
+    assert.ok(crop.x <= center-10 && crop.x+crop.size >= center+10);
+    assert.ok(crop.y <= 10 && crop.y+crop.size >= 32);
+  });
+}

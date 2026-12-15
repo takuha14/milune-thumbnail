@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src blob: data:; style-src 'unsafe-inline'">
+<title>MiLuNe Thumbnail</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#101518;color:#eef4f3;font:15px/1.65 system-ui,sans-serif}main{max-width:1080px;margin:5vh auto;padding:20px}
+header,footer,.bar,.previews{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #354045}b{font-size:18px}em{font-style:normal;color:#8de0c5}
+h1{font-size:clamp(24px,3vw,35px);margin:36px 0 6px;letter-spacing:.02em}p,small{color:#a9bbbf;margin:4px 0 18px}
+section{display:grid;grid-template-columns:1.85fr 1fr;gap:24px;margin:30px 0 16px}
+article,aside{background:#192125;border:1px solid #314044;padding:18px;border-radius:18px;min-width:0}
+button,a{display:inline-block;text-align:center;background:#283539;border:1px solid #435658;color:#eef4f3;border-radius:9px;padding:10px 15px;cursor:pointer;text-decoration:none;font:600 14px/1.5 system-ui}button:hover,a:hover{filter:brightness(1.15)}
+a{background:#95e5cc;color:#0c322b;width:100%;margin-top:16px}
+#src{width:100%;display:block;cursor:crosshair;touch-action:none;border-radius:9px;background:#0b1012;margin:16px auto;max-height:51vh;object-fit:contain}
+.previews{justify-content:space-around;text-align:center;gap:8px;margin:24px 0}
+figure{margin:0;color:#a9bbbf;font-size:13px;display:grid;gap:10px;justify-items:center}
+figure canvas{width:clamp(95px,11vw,142px);border-radius:50%;background:#101518}
+#result{outline:2px solid #95e5cc;outline-offset:4px}
+aside{display:flex;flex-direction:column;justify-content:space-between}
+input{accent-color:#95e5cc;width:100%;margin:14px 0}footer{color:#a9bbbf;font-size:13px}
+@media(max-width:800px){section{grid-template-columns:1fr;gap:14px}main{margin:0 auto;padding:14px}h1{margin-top:18px}article,aside{padding:14px}section{margin-top:12px}figure canvas{width:29vw}}
+</style>
+<main>
+<header><b>MiLuNe <em>Thumbnail</em></b><button id="pick">画像を選ぶ</button><input hidden type="file" id="file" accept="image/jpeg,image/png,image/webp"></header>
+<h1>サムネから、丸いアイコンへ。</h1>
+<p>画像を選ぶと、切り取り位置を提案します。画像はこの端末内で処理します。</p>
+<section>
+<article><div class="bar"><b>元の画像</b><span id="dims"></span></div>
+<canvas id="src" tabindex="0" aria-label="切り取り位置をクリックまたは矢印キーで調整"></canvas>
+<div class="bar">クリック・ドラッグ・矢印キーで移動<button id="reset">自動に戻す</button></div></article>
+<aside><div class="bar"><b>仕上がり</b><em id="mode" role="status"></em></div>
+<div class="previews"><figure><canvas id="center" width="256" height="256"></canvas>中央固定</figure><figure><canvas id="result" width="256" height="256"></canvas>切り取り結果</figure></div>
+<label>拡大率 <output id="factor"></output><input id="zoom" type="range" min="1" max="4" step=".01" value="1"></label>
+<a id="save" href="#" download="milune-icon.png">PNGを保存（256 × 256）</a></aside>
+</section>
+<footer><span id="note" role="status">JPEG・PNG・WebP 対応</span><button id="sample">サンプルを表示</button></footer>
+</main>
+<script src="thumbnail.js"></script><script src="demo.js"></script></html>

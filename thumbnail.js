@@ -1,0 +1,88 @@
+(function (root) {
+  'use strict';
+
+  // Coordinates refer to the original image, not the analysis canvas.
+  function square(width, height, cx, cy, size) {
+    const side = Math.max(1, Math.min(width, height, Math.round(size)));
+    const offset = (c, limit) => Math.max(0, Math.min(limit - side, Math.round(c - side / 2)));
+    return { x: offset(cx, width), y: offset(cy, height), size: side };
+  }
+
+  // The short side normally spans 45 samples. Bound work on panoramas.
+  function analyze({width: w, height: h, data}, width = w, height = h) {
+    if (![w, h, width, height].every(n => Number.isSafeInteger(n) && n > 0) ||
+        w > 128 || h > 128 || data?.length !== w * h * 4) {
+      throw new RangeError('Expected a 1–128 px RGBA grid and positive image dimensions');
+    }
+    const fallback = { ...square(width, height, width/2, height/2, Math.min(width, height)), mode: 'center' };
+    if (Math.min(w, h) < 24) return fallback;
+    const weights = new Float32Array(w*h);
+    const details = new Uint8Array(w*h);
+    for (let y = 1; y < h; y++) {
+      for (let x = 1; x < w; x++) {
+        const i = y*w+x, k = i*4;
+        if (data[k+3] < 128) continue;
+        const r = data[k], g = data[k+1], b = data[k+2];
+        const horizontal = Math.abs(g - data[k-3]);
+        const edge = Math.max(horizontal, Math.abs(g - data[k-4*w+1]));
+        // Prefer textured midtones over flat areas and high-contrast outlines.
+        const warm = r > 100 && r-g > 7 && r-g < 115 && r-b > 4 && Math.abs(g-b) < 65 && g > 68;
+        weights[i] = (warm ? 1 : 0) + (edge > 14 && edge < 80 ? .15 : 0) - (edge > 110 ? .7 : 0);
+        details[i] = horizontal > 20 ? 1 : 0;
+      }
+    }
+    let best = 65, result = fallback;
+    for (let y = 12; y <= h-12; y += 2) {
+      for (let x = 12; x <= w-12; x += 2) {
+        let score = 0, count = 0, upper = 0;
+        for (let dy = -10; dy <= 10; dy++) {
+          for (let dx = -10; dx <= 10; dx++) {
+            const distance = dx*dx + dy*dy;
+            if (distance > 100) continue;
+            const i = (y+dy)*w+x+dx;
+            score += weights[i] * (1 - distance/120);
+            count += details[i];
+            if (dy < 0 && dy >= -6) upper += details[i];
+          }
+        }
+        score += Math.min(upper, 30) - Math.abs(y - h*.36)*2;
+        if (upper < 8 || count < 24 || score <= best) continue;
+        best = score;
+        result = { ...square(width, height, x*width/w, y*height/h, 28*Math.min(width/w,height/h)), mode:'detail' };
+      }
+    }
+    return result;
+  }
+
+  function suggest(image) {
+    const width = image.naturalWidth ?? image.width;
+    const height = image.naturalHeight ?? image.height;
+    if (!width || !height) throw new RangeError('Load the image before calling suggest()');
+    const scale = Math.min(45/Math.min(width,height), 128/Math.max(width,height), 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width*scale));
+    canvas.height = Math.max(1, Math.round(height*scale));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return analyze(ctx.getImageData(0, 0, canvas.width, canvas.height), width, height);
+  }
+
+  function draw(canvas, image, {x,y,size}, round = true) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.save();
+    try {
+      if (round) {
+        ctx.beginPath();
+        ctx.arc(w/2,h/2,Math.min(w,h)/2,0,Math.PI*2);
+        ctx.clip();
+      }
+      ctx.drawImage(image,x,y,size,size,0,0,w,h);
+    } finally { ctx.restore(); }
+  }
+
+  const api = { suggest, analyze, square, draw };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MiLuNeThumbnail = api;
+})(globalThis);
